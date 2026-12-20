@@ -2,6 +2,8 @@
 
 *procedurally generated fish drawings. [demo](https://fishdraw.glitch.me/)*
 
+> **This is a fork.** The original fishdraw is by Lingdong Huang: https://github.com/LingDong-/fishdraw. The generator (`fishdraw.js`) and the sample drawings come from that project. This fork adds a browser interface (`index.html` and `web/`), described under [web ui](#web-ui).
+
 ![](samples/000020.svg)
 
 - generates all sorts of weird fishes
