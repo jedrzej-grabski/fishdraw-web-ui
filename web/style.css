@@ -141,6 +141,36 @@ a { color: inherit; }
 .seed-input::placeholder { color: var(--print-dim); opacity: 0.6; }
 .seed-input:focus { outline: none; border-bottom-color: var(--marker); }
 
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* italic, like the name on the drawing */
+.label-input {
+  width: min(100%, 20rem);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: var(--step-1);
+  color: var(--print);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(230, 240, 233, 0.35);
+  border-radius: 0;
+  padding: 0.1em 0;
+}
+.label-input::placeholder { color: var(--print-dim); opacity: 0.6; }
+.label-input:focus { outline: none; border-bottom-color: var(--marker); }
+.label-input:disabled { opacity: 0.4; }
+.label-row .label-reset { visibility: visible; margin-left: -0.5rem; }
+.label-row .label-reset[hidden] { display: none; }
+
+.label-note { margin: 0.35rem 0 0; font-size: var(--step--1); color: var(--marker); }
+.label-note[hidden] { display: none; }
+
 /* ---------- sheet ---------- */
 
 /* sized so the sheet, its toolbar and the downloads fit in one screen */

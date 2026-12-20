@@ -7,7 +7,8 @@ importScripts('../fishdraw.js', 'params.js');
 
   // Same seeding as `node fishdraw.js --seed <seed>`, plus slider overrides applied
   // after generate_params(), so an untouched seed matches the CLI output exactly.
-  function build(seed, overrides, showName) {
+  // label: text to print in place of the seed's name; empty prints the seed.
+  function build(seed, overrides, showName, label) {
     jsr = str_to_seed(seed);
     perlin = null; // the noise table is filled lazily from rand(); reset it for every fish
     const base = generate_params();
@@ -15,7 +16,8 @@ importScripts('../fishdraw.js', 'params.js');
     const params = FishParams.fixSpans(Object.assign({}, base, overrides));
     const t0 = performance.now();
     const drawing = fish(Object.assign({}, params)); // fish() mutates eye_size, so pass a copy
-    const polylines = cleanup(reframe(drawing, 20, showName ? seed + '.' : ''));
+    const text = showName ? label || seed + '.' : '';
+    const polylines = cleanup(reframe(drawing, 20, text));
     return { base, params, polylines, ms: performance.now() - t0 };
   }
 
@@ -25,13 +27,13 @@ importScripts('../fishdraw.js', 'params.js');
   }
 
   function keyOf(msg) {
-    return JSON.stringify([msg.seed, msg.overrides || {}, msg.showName !== false]);
+    return JSON.stringify([msg.seed, msg.overrides || {}, msg.showName !== false, msg.label || '']);
   }
 
   function cached(msg) {
     const key = keyOf(msg);
     if (last.key !== key) {
-      const built = build(msg.seed, msg.overrides || {}, msg.showName !== false);
+      const built = build(msg.seed, msg.overrides || {}, msg.showName !== false, msg.label);
       last = { key, polylines: built.polylines };
     }
     return last.polylines;
@@ -64,8 +66,8 @@ importScripts('../fishdraw.js', 'params.js');
     render(msg) {
       const seed = msg.randomName ? randomName() : msg.seed;
       const showName = msg.showName !== false;
-      const { base, params, polylines, ms } = build(seed, msg.overrides || {}, showName);
-      last = { key: keyOf({ seed, overrides: msg.overrides, showName }), polylines };
+      const { base, params, polylines, ms } = build(seed, msg.overrides || {}, showName, msg.label);
+      last = { key: keyOf({ seed, overrides: msg.overrides, showName, label: msg.label }), polylines };
       return {
         seed,
         base,

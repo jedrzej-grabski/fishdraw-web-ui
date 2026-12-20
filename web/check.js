@@ -1,7 +1,8 @@
 // Sanity checks for the web UI, run with `node web/check.js`.
 // 1. Untouched seeds render byte-identical to `node fishdraw.js --seed <seed>`.
 // 2. Every value generate_params() produces has a control in params.js.
-// 3. Every slider extreme and every choice renders without throwing, for a few seeds.
+// 3. A custom name changes the printed name and nothing else.
+// 4. Every slider extreme and every choice renders without throwing, for a few seeds.
 const vm = require('vm');
 const fs = require('fs');
 const path = require('path');
@@ -42,6 +43,16 @@ for (const seed of ['Biggus fishus', 'Salmo trutta', 'Nemo', 'x']) {
 console.log('Coverage');
 const base = send({ type: 'render', seed: 'coverage' }).base;
 for (const key of Object.keys(base)) if (!P.BY_KEY[key]) fail(`no control for ${key}`);
+
+console.log('Name override');
+{
+  // the fish sits above y=270 (reframe's padding); the name is drawn below it
+  const strokes = (label) => JSON.parse(send({ type: 'export', format: 'json', seed: 'Salmo trutta', label }).data);
+  const fishOnly = (pls) => JSON.stringify(pls.filter((pl) => pl.every(([, y]) => y < 275)));
+  const seedName = strokes(''), custom = strokes('Gerald');
+  if (fishOnly(seedName) !== fishOnly(custom)) fail('a custom name changed the fish');
+  if (JSON.stringify(seedName) === JSON.stringify(custom)) fail('a custom name did not change the printed name');
+}
 
 console.log('Slider extremes');
 const seeds = process.argv.slice(2).length ? process.argv.slice(2) : ['Biggus fishus', 'Ichthys', 'Hello world'];

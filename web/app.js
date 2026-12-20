@@ -10,7 +10,8 @@
   const $ = (id) => document.getElementById(id);
   const els = {
     seed: $('seed'), random: $('random'), sheet: $('sheet'), status: $('status'),
-    showName: $('show-name'), watch: $('watch'), pace: $('pace'), copyLink: $('copy-link'),
+    showName: $('show-name'), label: $('label'), labelReset: $('label-reset'), labelNote: $('label-note'),
+    watch: $('watch'), pace: $('pace'), copyLink: $('copy-link'),
     shuffle: $('shuffle'), specimens: $('specimens'), exploreNote: $('explore-note'),
     resetAll: $('reset-all'), controls: $('controls'),
   };
@@ -22,6 +23,7 @@
     overrides: {},    // values the person set
     kept: new Set(),  // overrides that carry over to other seeds
     showName: true,
+    label: '',        // name to print instead of the seed, as typed; empty prints the seed
     svg: '',          // last drawn sheet, as draw_svg() made it
   };
 
@@ -59,6 +61,11 @@
   const formatCount = (n) => n.toLocaleString('en-US');
   const slug = (s) => (s.trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fish').toLowerCase();
   const isTweaked = () => Object.keys(state.overrides).length > 0;
+
+  // The drawing's font has only A-Z, a-z, full stops and spaces. Fold accents so
+  // "Jędrzej" prints as "Jedrzej" rather than losing the letter.
+  const FOLD = { 'ł': 'l', 'Ł': 'L', 'ø': 'o', 'Ø': 'O', 'đ': 'd', 'Đ': 'D', 'ß': 'ss', 'æ': 'ae', 'Æ': 'AE', 'œ': 'oe', 'Œ': 'OE' };
+  const printable = (s) => s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[łŁøØđĐßæÆœŒ]/g, (c) => FOLD[c]);
 
   // draw_svg() writes a fixed 520x320 size; swap it for a viewBox so the sheet scales.
   const scalable = (svg) => svg.replace('width="520" height="320"', 'viewBox="0 0 520 320" aria-hidden="true"');
@@ -104,7 +111,7 @@
   }
 
   function currentRequest() {
-    return { seed: state.seed, overrides: Object.assign({}, state.overrides), showName: state.showName };
+    return { seed: state.seed, overrides: Object.assign({}, state.overrides), showName: state.showName, label: printable(state.label) };
   }
 
   // Ask for a redraw. While one is in flight, later requests collapse into one,
@@ -178,6 +185,7 @@
     if (opts.randomName) {
       state.seed = r.seed;
       els.seed.value = r.seed;
+      syncLabel();
     }
     state.base = r.base;
     state.params = r.params;
@@ -215,7 +223,23 @@
     if (inflight && inflight.opts.randomName) inflight.superseded = true;
     dropUnkept();
     syncControls();
+    syncLabel();
     requestRender({ kind });
+  }
+
+  function setLabel(text) {
+    const before = printable(state.label);
+    state.label = text;
+    if (els.label.value !== text) els.label.value = text;
+    syncLabel();
+    if (printable(text) !== before) requestRender({ kind: 'label' });
+  }
+
+  function syncLabel() {
+    els.label.placeholder = state.seed + '.';
+    els.label.disabled = !state.showName;
+    els.labelReset.hidden = !state.label;
+    els.labelNote.hidden = !state.showName || !/[^A-Za-z. ]/.test(printable(state.label));
   }
 
   function randomSeed() {
@@ -397,6 +421,7 @@
     const q = new URLSearchParams();
     q.set('seed', state.seed);
     if (!state.showName) q.set('name', '0');
+    if (state.label.trim()) q.set('label', state.label);
     for (const [k, v] of Object.entries(state.overrides)) q.set(k, v);
     const url = '#' + q.toString();
     if (url === location.hash) return;
@@ -410,6 +435,7 @@
     if (!q.has('seed')) return false;
     state.seed = q.get('seed');
     state.showName = q.get('name') !== '0';
+    state.label = q.get('label') || '';
     state.overrides = {};
     for (const [k, v] of q) {
       const def = BY_KEY[k];
@@ -420,6 +446,8 @@
     for (const k of [...state.kept]) if (!(k in state.overrides)) state.kept.delete(k);
     els.seed.value = state.seed;
     els.showName.checked = state.showName;
+    els.label.value = state.label;
+    syncLabel();
     return true;
   }
 
@@ -598,13 +626,21 @@
   function init() {
     buildControls();
     startRenderer();
+    syncLabel();
 
     els.seed.addEventListener('input', () => setSeed(els.seed.value, 'seed'));
     els.seed.addEventListener('keydown', (e) => { if (e.key === 'Enter') els.seed.blur(); });
     els.random.addEventListener('click', randomSeed);
     els.showName.addEventListener('change', () => {
       state.showName = els.showName.checked;
+      syncLabel();
       requestRender({ kind: 'param' });
+    });
+    els.label.addEventListener('input', () => setLabel(els.label.value));
+    els.label.addEventListener('keydown', (e) => { if (e.key === 'Enter') els.label.blur(); });
+    els.labelReset.addEventListener('click', () => {
+      setLabel('');
+      els.label.focus();
     });
     els.resetAll.addEventListener('click', resetAll);
     els.watch.addEventListener('click', watch);
