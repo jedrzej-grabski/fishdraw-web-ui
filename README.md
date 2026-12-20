@@ -14,6 +14,36 @@
 
 
 
+## web ui
+
+This fork adds a browser interface: **https://jedrzej-grabski.github.io/fishdraw-web-ui/**
+
+- type a seed and the fish redraws as you type, or roll a random name
+- a slider, switch or option for every value `generate_params()` picks, grouped by body part. Each one starts at the seed's own value
+- pin a changed value to keep it while you try other seeds, and browse random specimens with your pinned values applied
+- watch the drawing plot itself, then download SVG, animated SVG, PNG or JSON
+- the address bar carries the seed and your changes, so a link reopens the same fish and Back steps through the fish you've drawn
+
+Run it locally. Browsers won't start web workers from `file://` pages, so serve the folder:
+
+```
+python3 -m http.server 8000
+```
+
+and open http://localhost:8000.
+
+`fishdraw.js` itself is unchanged. The UI loads it in a web worker (`web/worker.js`), applies your slider values on top of `generate_params()`, then calls `fish()`. Slider ranges live in `web/params.js`. After changing them, run:
+
+```
+node web/check.js
+```
+
+It checks that an untouched seed renders byte-for-byte like `node fishdraw.js --seed <seed>`, that every generated value has a control, and that every slider extreme and option draws without errors.
+
+Browsers compute `Math.sin`, `Math.atan2` and similar functions slightly differently from Node (and from each other) in the last bit. A seed's choices (body, fins, scales, markings) are always the same, but fine detail such as a barbel's curl or which scales get shaded can differ between the CLI and a browser.
+
+
+
 ## usage
 
 basic
